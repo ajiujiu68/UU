@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>大额通道</title>
+<!-- 引入 html2canvas 用于网页截图 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  /* ================= 全局与布局 ================= */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
+    background-color: #eef2f5;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ================= 左侧编辑控制台 ================= */
+  .editor-panel {
+    width: 340px;
+    background: #ffffff;
+    border-right: 1px solid #e0e0e0;
+    padding: 24px;
+    overflow-y: auto;
+    box-shadow: 4px 0 15px rgba(0,0,0,0.03);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 10;
+    position: relative;
+  }
+  .editor-panel h3 {
+    font-size: 18px;
+    margin-bottom: 8px;
+    color: #2c3e50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .editor-panel .hint {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+  .group-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e74c3c;
+    margin: 22px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f0f0f0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .group-title:first-of-type {
+    margin-top: 0;
+  }
+  
+  /* 删除/恢复按钮样式 */
+  .btn-delete-option {
+    background: transparent;
+    border: 1px solid #e74c3c;
+    color: #e74c3c;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .btn-delete-option:hover {
+    background: #e74c3c;
+    color: #fff;
+  }
+  /* 恢复状态的按钮样式 */
+  .btn-delete-option.restore-mode {
+    border-color: #27ae60;
+    color: #27ae60;
+  }
+  .btn-delete-option.restore-mode:hover {
+    background: #27ae60;
+    color: #fff;
+  }
+
+  .editor-group {
+    margin-bottom: 14px;
+  }
+  .editor-group label {
+    display: block;
+    font-size: 12px;
+    color: #555;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .editor-group input, .editor-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #dcdcdc;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #333;
+    background: #fafafa;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .editor-group input:focus, .editor-group select:focus {
+    border-color: #3498db;
+    background: #fff;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(52,152,219,0.15);
+  }
+
+  /* ================= 悬浮截图按钮 (重绘SVG图标) ================= */
+  .btn-screenshot {
+    position: fixed;
+    bottom: 40px;
+    left: 380px; /* 保持悬浮在中间空白处 */
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #2c3e50;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.05);
+    cursor: pointer;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+  .btn-screenshot svg {
+    width: 28px;
+    height: 28px;
+    transition: transform 0.3s;
+  }
+  .btn-screenshot:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px rgba(52, 152, 219, 0.25);
+    color: #3498db;
+    border-color: #3498db;
+  }
+  .btn-screenshot:hover svg {
+    transform: scale(1.1);
+  }
+  .btn-screenshot:active {
+    transform: translateY(0);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .btn-screenshot:disabled {
+    background: #f8f9fa;
+    color: #95a5a6;
+    border-color: #ddd;
+    box-shadow: none;
+    cursor: wait;
+    transform: none;
+  }
+
+  /* ================= 右侧文档预览容器 ================= */
+  .document-preview-wrapper {
+    flex: 1;
+    padding: 40px;
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+    background-color: #eef2f5;
+    transition: all 0.3s;
+  }
+  .doc-box {
+    background: #fff;
+    border-radius: 2px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05);
+    width: 100%;
+    max-width: 820px;
+    padding: 40px 50px;
+    position: relative;
+    height: fit-content;
+  }
+
+  /* ================= 文档内部样式 ================= */
+  .doc {
+    max-width: 100%;
+    font-size: 10.5pt; 
+    line-height: 1.55; 
+    color: #111;
+  }
+  h1 {
+    font-size: 16pt; 
+    text-align: center; 
+    margin: 0 0 12px;
+    font-weight: 700; 
+    letter-spacing: .5px;
+  }
+  hr.thick { border: 0; border-top: 1.5px solid #000; margin: 8px 0 14px; }
+  hr.thin  { border: 0; border-top: .5px solid #aaa; margin: 12px 0; }
+  
+  table.meta { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  table.meta td { padding: 4px 0; vertical-align: top; }
+  table.meta td.k { width: 25%; font-weight: 700; color: #333; }
+  
+  h2 { font-size: 12.5pt; font-weight: 700; margin: 20px 0 6px; color: #222; }
+  p { margin: 6px 0; }
+  .sub { font-weight: 700; margin: 2px 0 8px; color: #444; }
+  
+  table.opt { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 8px 0 12px; }
+  table.opt td { 
+    border: .5px solid #ccc; 
+    padding: 8px 10px; 
+    vertical-align: middle; 
+  }
+  table.opt td.k { width: 42%; font-weight: 700; background: #f9f9f9; }
+  
+  .note { margin-top: 16px; background: #fdfdfd; padding: 12px; border-left: 3px solid #ddd; }
+  .sign { margin-top: 24px; }
+  .sign .name { font-weight: 700; margin-top: 18px; font-size: 11pt; }
+  .foot { margin-top: 20px; font-size: 8.5pt; color: #888; font-style: italic; }
+
+  /* ================= 高亮可编辑区域 ================= */
+  .editable-highlight {
+    display: inline-block;
+    padding: 2px 6px;
+    margin: 0 -6px;
+    border-radius: 4px;
+    cursor: text;
+    outline: none;
+    transition: background-color 0.2s, box-shadow 0.2s;
+    min-width: 30px;
+  }
+  .editable-highlight:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+  .editable-highlight:focus {
+    background-color: rgba(52, 152, 219, 0.06);
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.25);
+  }
+
+  /* 货币标签样式 */
+  .currency-label {
+    font-weight: 500;
+    color: #333;
+  }
+
+  /* ================= 截图预览弹窗 (Modal) ================= */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(2px);
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal-content {
+    background: #fff;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 800px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    animation: fadeIn 0.2s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h4 { font-size: 16px; color: #333; font-weight: bold; }
+  .modal-close {
+    background: none; border: none; font-size: 24px; color: #999; cursor: pointer; line-height: 1;
+  }
+  .modal-close:hover { color: #333; }
+  .modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+    background: #f9f9f9;
+    flex: 1;
+  }
+  /* 图片在弹窗中显示（带有背景防透视） */
+  .modal-body img {
+    max-width: 100%;
+    object-fit: contain;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border: 1px solid #ddd;
+    background: #fff;
+  }
+  .modal-footer {
+    padding: 16px 20px;
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .btn-copy {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-copy:hover { background: #c0392b; }
+  .btn-copy:disabled { background: #95a5a6; cursor: not-allowed; }
+
+  /* 打印样式 */
+  @media print {
+    body { background: #fff; overflow: visible; height: auto; display: block; }
+    .editor-panel, .btn-screenshot, .modal-overlay { display: none; }
+    .document-preview-wrapper { padding: 0; overflow: visible; display: block; background: #fff; }
+    .doc-box { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+    .editable-highlight { background-color: transparent !important; box-shadow: none !important; padding: 0; margin: 0; }
+    .note { border-left: none; padding: 0; background: transparent; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 悬浮截图按钮 (纯 SVG 重绘) -->
+  <button class="btn-screenshot" id="btn-screenshot" onclick="takeScreenshot()" title="完整截图">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+      <circle cx="12" cy="13" r="4"></circle>
+    </svg>
+  </button>
+
+  <!-- ================= 左侧编辑控制台 ================= -->
+  <div class="editor-panel">
+    <h3>⚙️ 编辑控制台</h3>
+    <p class="hint">修改下方输入框，或直接点击右侧文档内容即可进行实时编辑修改。输入框失去焦点后将自动格式化金额。</p>
+
+    <div class="group-title">基本信息</div>
+    <div class="editor-group">
+      <label>日期 (自动获取当日)</label>
+      <input type="text" id="edit-date" value="" oninput="syncText('edit-date', 'doc-date')">
+    </div>
+    <div class="editor-group">
+      <label>标准限额 (仅填金额)</label>
+      <input type="text" id="edit-limit" value="20.000,00" placeholder="例如：20.000,00" 
+             oninput="syncText('edit-limit', 'doc-limit')" 
+             onblur="handleBlur('edit-limit', 'doc-limit')">
+    </div>
+    <div class="editor-group">
+      <label>货币单位</label>
+      <select id="currency-select" onchange="updateCurrency()">
+        <option value="EUR">EUR (€)</option>
+        <option value="CHF">CHF (Fr.)</option>
+      </select>
+    </div>
+
+    <div class="group-title">选项 1: 一次性激活</div>
+    <div class="editor-group">
+      <label>当前账户余额 (仅填金额)</label>
+      <input type="text" id="edit-bal1" value="41.120,00" placeholder="例如：41.120,00" 
+             oninput="syncText('edit-bal1', 'doc-bal1')" 
+             onblur="handleBlur('edit-bal1', 'doc-bal1')">
+    </div>
+    <div class="editor-group">
+      <label>所需补充金额 (仅填金额)</label>
+      <input type="text" id="edit-amt1" value="18.880,00" placeholder="例如：18.880,00" 
+             oninput="syncText('edit-amt1', 'doc-amt1')" 
+             onblur="handleBlur('edit-amt1', 'doc-amt1')">
+    </div>
+    <div class="editor-group">
+      <label>补充后总余额 (仅填金额)</label>
+      <input type="text" id="edit-total1" value="60.000,00" placeholder="例如：60.000,00" 
+             oninput="syncText('edit-total1', 'doc-total1')" 
+             onblur="handleBlur('edit-total1', 'doc-total1')">
+    </div>
+
+    <!-- 选项 2 区域 -->
+    <div class="group-title">
+      <span>选项 2: 永久激活</span>
+      <button class="btn-delete-option" id="btn-toggle-opt2" onclick="toggleOption2()">🗑️ 删除</button>
+    </div>
+    <div id="left-option2-inputs">
+      <div class="editor-group">
+        <label>当前账户余额 (仅填金额)</label>
+        <input type="text" id="edit-bal2" value="41.120,00" placeholder="例如：41.120,00" 
+               oninput="syncText('edit-bal2', 'doc-bal2')" 
+               onblur="handleBlur('edit-bal2', 'doc-bal2')">
+      </div>
+      <div class="editor-group">
+        <label>所需补充金额 (仅填金额)</label>
+        <input type="text" id="edit-amt2" value="58.880,00" placeholder="例如：58.880,00" 
+               oninput="syncText('edit-amt2', 'doc-amt2')" 
+               onblur="handleBlur('edit-amt2', 'doc-amt2')">
+      </div>
+      <div class="editor-group">
+        <label>补充后总余额 (仅填金额)</label>
+        <input type="text" id="edit-total2" value="100.000,00" placeholder="例如：100.000,00" 
+               oninput="syncText('edit-total2', 'doc-total2')" 
+               onblur="handleBlur('edit-total2', 'doc-total2')">
+      </div>
+    </div>
+
+    <div class="group-title">签名信息</div>
+    <div class="editor-group">
+      <label>签名人姓名</label>
+      <input type="text" id="edit-sign" value="Juliane Krüger" oninput="syncText('edit-sign', 'doc-sign')">
+    </div>
+  </div>
+
+  <!-- ================= 右侧文档预览 ================= -->
+  <div class="document-preview-wrapper">
+    <div class="doc-box">
+      
+      <div class="doc">
+        <h1>Mitteilung über die Aktivierung des Großauszahlungskanals</h1>
+        <hr class="thick">
+
+        <table class="meta">
+          <tr><td class="k">Dokument-Nr.:</td><td>WDL-2026-1112-0087</td></tr>
+          <tr><td class="k">Vertraulichkeitsstufe:</td><td>Vertraulich (nur zur Einsichtnahme durch den Empfänger)</td></tr>
+          <tr><td class="k">Datum:</td><td><span id="doc-date" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-date', 'edit-date')"></span></td></tr>
+          <tr><td class="k">Empfänger:</td><td>Sehr geehrter Kunde</td></tr>
+          <tr><td class="k">Abteilung:</td><td>Auszahlungsmanagement</td></tr>
+          <tr><td class="k">Betreff:</td><td>Mitteilung über die Aktivierung des Großauszahlungskanals</td></tr>
+        </table>
+        <hr class="thin">
+
+        <p>Sehr geehrter Kunde,</p>
+        <p>
+          nach Systemprüfung hat Ihr Auszahlungsbetrag das Limit eines Standardbenutzerkontos in Höhe von
+          <b><span id="doc-limit" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-limit', 'edit-limit')" onblur="handleBlurReverse('doc-limit', 'edit-limit')">20.000,00</span> <span class="currency-label">EUR</span></b> überschritten. Um die Auszahlung weiter bearbeiten zu können, ist die Aktivierung
+          eines speziell für Großauszahlungen vorgesehenen Kanals erforderlich. Es stehen Ihnen die folgenden
+          zwei Aktivierungsoptionen zur Auswahl:
+        </p>
+
+        <h2>Option 1: Einmalige, befristete Aktivierung</h2>
+        <p class="sub">Einmalig nutzbarer Großauszahlungskanal</p>
+        <table class="opt">
+          <tr><td class="k">Anwendungshinweis:</td><td>Diese Option ist nur einmalig nutzbar.</td></tr>
+          <tr><td class="k">Aktivierungsvoraussetzung:</td><td>Das Kontoguthaben muss mindestens 60.000,00 <span class="currency-label">EUR</span> betragen.</td></tr>
+          <tr><td class="k">Aktuelles Kontoguthaben:</td><td><span id="doc-bal1" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-bal1', 'edit-bal1')" onblur="handleBlurReverse('doc-bal1', 'edit-bal1')">41.120,00</span> <span class="currency-label">EUR</span></td></tr>
+          <tr><td class="k">Zur Aktivierung erforderlicher Aufstockungsbetrag:</td><td><span id="doc-amt1" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-amt1', 'edit-amt1')" onblur="handleBlurReverse('doc-amt1', 'edit-amt1')">18.880,00</span> <span class="currency-label">EUR</span></td></tr>
+          <tr><td class="k">Kontogesamtguthaben nach Aufstockung:</td><td><span id="doc-total1" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-total1', 'edit-total1')" onblur="handleBlurReverse('doc-total1', 'edit-total1')">60.000,00</span> <span class="currency-label">EUR</span></td></tr>
+        </table>
+
+        <!-- 选项 2 文档区域 -->
+        <div id="doc-option2-section">
+          <h2>Option 2: Dauerhafte Aktivierung</h2>
+          <p class="sub">Dauerhafter Großauszahlungskanal</p>
+          <table class="opt">
+            <tr><td class="k">Anwendungshinweis:</td><td>Diese Option ist langfristig gültig, ohne Nutzungsbeschränkung und ohne Ablaufdatum.</td></tr>
+            <tr><td class="k">Aktivierungsvoraussetzung:</td><td>Das Kontoguthaben muss mindestens 100.000,00 <span class="currency-label">EUR</span> betragen.</td></tr>
+            <tr><td class="k">Aktuelles Kontoguthaben:</td><td><span id="doc-bal2" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-bal2', 'edit-bal2')" onblur="handleBlurReverse('doc-bal2', 'edit-bal2')">41.120,00</span> <span class="currency-label">EUR</span></td></tr>
+            <tr><td class="k">Zur Aktivierung erforderlicher Aufstockungsbetrag:</td><td><span id="doc-amt2" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-amt2', 'edit-amt2')" onblur="handleBlurReverse('doc-amt2', 'edit-amt2')">58.880,00</span> <span class="currency-label">EUR</span></td></tr>
+            <tr><td class="k">Kontogesamtguthaben nach Aufstockung:</td><td><span id="doc-total2" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-total2', 'edit-total2')" onblur="handleBlurReverse('doc-total2', 'edit-total2')">100.000,00</span> <span class="currency-label">EUR</span></td></tr>
+          </table>
+        </div>
+
+        <p class="note">
+          <b>Hinweis:</b> Bitte beachten Sie, dass Sie den entsprechenden Aufstockungsbetrag auf Ihr Konto
+          einzahlen müssen, um die gewählte Option zu aktivieren und die Auszahlung abzuschließen.
+        </p>
+        <p>Bei Fragen stehen wir Ihnen gerne zur Verfügung.</p>
+
+        <div class="sign">
+          <p>Mit freundlichen Grüßen,</p>
+          <p class="name"><span id="doc-sign" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-sign', 'edit-sign')">Juliane Krüger</span></p>
+          <p>Leiterin Auszahlungsmanagement · Bevollmächtigte Vertreterin</p>
+        </div>
+
+        <hr class="thin">
+        <p class="foot">Diese Mitteilung wurde automatisch vom System erstellt und ist ohne Unterschrift rechtsgültig.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= 截图预览弹窗 ================= -->
+  <div id="modal-overlay" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h4>截图预览 (超高清)</h4>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <img id="preview-img" src="" alt="截图预览">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-copy" id="btn-copy-img" onclick="copyImageToClipboard()">复制图片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JavaScript 联动逻辑 ================= -->
+  <script>
+    // 1. 初始化当前日期
+    function initDate() {
+      const today = new Date();
+      const options = { day: 'numeric', month: 'long', year: 'numeric' };
+      const formattedDate = today.toLocaleDateString('de-DE', options);
+      
+      document.getElementById('edit-date').value = formattedDate;
+      document.getElementById('doc-date').innerText = formattedDate;
+    }
+
+    // 2. 更新货币单位
+    function updateCurrency() {
+      const currency = document.getElementById('currency-select').value;
+      document.querySelectorAll('.currency-label').forEach(el => {
+        el.innerText = currency;
+      });
+    }
+
+    // 3. 左侧编辑框 -> 右侧文档 (实时同步不格式化)
+    function syncText(inputId, targetId) {
+      const inputVal = document.getElementById(inputId).value;
+      document.getElementById(targetId).innerText = inputVal;
+    }
+
+    // 4. 右侧文档直接修改 -> 左侧编辑框 (实时同步不格式化)
+    function syncInput(targetId, inputId) {
+      const targetVal = document.getElementById(targetId).innerText;
+      document.getElementById(inputId).value = targetVal;
+    }
+
+    // 5. 核心：欧洲数字格式化逻辑
+    function formatEuropeanNumber(val) {
+      if (!val) return "";
+      let clean = val.toString().replace(/[^\d.,]/g, '');
+      
+      if (clean.includes(',') && clean.includes('.') && clean.indexOf('.') < clean.indexOf(',')) {
+        clean = clean.replace(/\./g, '');
+      }
+      
+      if (!clean.includes(',') && clean.includes('.')) {
+        let parts = clean.split('.');
+        if (parts[parts.length - 1].length !== 2) {
+          clean = clean.replace(/\./g, '');
+        } else {
+          clean = clean.replace('.', ',');
+        }
+      }
+
+      let parts = clean.split(',');
+      let integerPart = parts[0].replace(/\D/g, '');
+      let decimalPart = parts.length > 1 ? parts[1].replace(/\D/g, '').substring(0, 2) : '00';
+      
+      integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      
+      return integerPart + ',' + decimalPart;
+    }
+
+    // 6. 左侧失去焦点时格式化
+    function handleBlur(inputId, targetId) {
+      const inputEl = document.getElementById(inputId);
+      const targetEl = document.getElementById(targetId);
+      const formatted = formatEuropeanNumber(inputEl.value);
+      if (formatted !== "") {
+        inputEl.value = formatted;
+        targetEl.innerText = formatted;
+      }
+    }
+
+    // 7. 右侧失去焦点时格式化
+    function handleBlurReverse(targetId, inputId) {
+      const targetEl = document.getElementById(targetId);
+      const inputEl = document.getElementById(inputId);
+      const formatted = formatEuropeanNumber(targetEl.innerText);
+      if (formatted !== "") {
+        targetEl.innerText = formatted;
+        inputEl.value = formatted;
+      }
+    }
+
+    // 8. 切换选项 2 的显示/隐藏
+    let isOption2Visible = true;
+    function toggleOption2() {
+      isOption2Visible = !isOption2Visible;
+      const displayValue = isOption2Visible ? 'block' : 'none';
+      
+      document.getElementById('left-option2-inputs').style.display = displayValue;
+      document.getElementById('doc-option2-section').style.display = displayValue;
+      
+      const btn = document.getElementById('btn-toggle-opt2');
+      if (isOption2Visible) {
+        btn.innerHTML = '🗑️ 删除';
+        btn.classList.remove('restore-mode');
+      } else {
+        btn.innerHTML = '🔄 恢复';
+        btn.classList.add('restore-mode');
+      }
+    }
+
+    // 9. 截图功能及弹窗预览 (高清优化版)
+    let currentCanvas = null;
+
+    function takeScreenshot() {
+      const target = document.querySelector('.doc-box');
+      const btn = document.getElementById('btn-screenshot');
+      
+      if (btn.disabled) return;
+      btn.disabled = true;
+
+      // 保存原始样式
+      const originalBodyOverflow = document.body.style.overflow;
+      const originalBodyHeight = document.body.style.height;
+      const previewWrapper = document.querySelector('.document-preview-wrapper');
+      const originalWrapperOverflow = previewWrapper.style.overflow;
+      const originalWrapperHeight = previewWrapper.style.height;
+      const originalBoxShadow = target.style.boxShadow;
+      const originalFontSmoothing = target.style.webkitFontSmoothing;
+      
+      // 临时移除所有滚动限制，强制展开页面，确保截取完整
+      document.body.style.overflow = 'visible';
+      document.body.style.height = 'auto';
+      previewWrapper.style.overflow = 'visible';
+      previewWrapper.style.height = 'auto';
+      
+      // 临时去除阴影和圆角，防止截图边缘出现黑边或裁剪
+      target.style.boxShadow = 'none';
+      // 调整字体抗锯齿，让文字在 canvas 中更清晰
+      target.style.webkitFontSmoothing = 'subpixel-antialiased';
+
+      // 延迟一下等待浏览器重绘
+      setTimeout(() => {
+        html2canvas(target, {
+          scale: 4, // 提高到 4 倍，确保文字犹如矢量般清晰
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          // 确保截取范围精准
+          windowWidth: document.documentElement.offsetWidth,
+          windowHeight: document.documentElement.offsetHeight,
+          ignoreElements: (el) => el.classList.contains('btn-screenshot')
+        }).then(canvas => {
+          currentCanvas = canvas;
+
+          // 恢复样式
+          document.body.style.overflow = originalBodyOverflow;
+          document.body.style.height = originalBodyHeight;
+          previewWrapper.style.overflow = originalWrapperOverflow;
+          previewWrapper.style.height = originalWrapperHeight;
+          target.style.boxShadow = originalBoxShadow;
+          target.style.webkitFontSmoothing = originalFontSmoothing;
+
+          btn.disabled = false;
+
+          // 显示预览弹窗
+          const imgData = canvas.toDataURL('image/png');
+          document.getElementById('preview-img').src = imgData;
+          
+          const copyBtn = document.getElementById('btn-copy-img');
+          copyBtn.innerText = '复制图片';
+          copyBtn.disabled = false;
+
+          document.getElementById('modal-overlay').classList.add('active');
+
+        }).catch(err => {
+          console.error('截图失败:', err);
+          document.body.style.overflow = originalBodyOverflow;
+          document.body.style.height = originalBodyHeight;
+          previewWrapper.style.overflow = originalWrapperOverflow;
+          previewWrapper.style.height = originalWrapperHeight;
+          target.style.boxShadow = originalBoxShadow;
+          target.style.webkitFontSmoothing = originalFontSmoothing;
+          
+          btn.disabled = false;
+          alert('截图生成失败，请重试。');
+        });
+      }, 200); // 等待 200ms 确保重绘完成
+    }
+
+    // 10. 关闭弹窗
+    function closeModal(event) {
+      if (event && event.target !== document.getElementById('modal-overlay') && event.target !== document.querySelector('.modal-close')) {
+        return;
+      }
+      document.getElementById('modal-overlay').classList.remove('active');
+    }
+
+    // 11. 复制图片到剪贴板
+    function copyImageToClipboard() {
+      if (!currentCanvas) return;
+      
+      const btn = document.getElementById('btn-copy-img');
+      const originalText = btn.innerText;
+      
+      btn.innerText = '复制中...';
+      btn.disabled = true;
+
+      currentCanvas.toBlob(blob => {
+        if (!blob) {
+          btn.innerText = '生成失败';
+          setTimeout(() => { btn.innerText = originalText; btn.disabled = false; }, 2000);
+          return;
+        }
+        
+        try {
+          const item = new ClipboardItem({ 'image/png': blob });
+          navigator.clipboard.write([item]).then(() => {
+            btn.innerText = '✅ 已复制';
+            setTimeout(() => { btn.innerText = originalText; btn.disabled = false; }, 2000);
+          }).catch(err => {
+            console.warn('Clipboard API 失败，尝试降级下载', err);
+            fallbackDownload(blob, btn, originalText);
+          });
+        } catch (err) {
+          console.warn('不支持 ClipboardItem，降级下载', err);
+          fallbackDownload(blob, btn, originalText);
+        }
+      }, 'image/png');
+    }
+
+    // 降级下载方案
+    function fallbackDownload(blob, btn, originalText) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Mitteilung_' + new Date().getTime() + '.png';
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      btn.innerText = '已下载图片';
+      setTimeout(() => { btn.innerText = originalText; btn.disabled = false; }, 2000);
+    }
+
+    // 12. 细节优化：防止换行，阻止粘贴格式
+    function setupEditableAreas() {
+      document.querySelectorAll('.editable-highlight').forEach(el => {
+        el.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            this.blur();
+          }
+        });
+        
+        el.addEventListener('paste', function(e) {
+          e.preventDefault();
+          const text = (e.originalEvent || e).clipboardData.getData('text/plain');
+          document.execCommand('insertText', false, text);
+        });
+      });
+    }
+
+    // 页面加载完成后执行
+    document.addEventListener('DOMContentLoaded', function() {
+      initDate();
+      setupEditableAreas();
+      
+      const moneyIds = ['doc-limit', 'doc-bal1', 'doc-amt1', 'doc-total1', 'doc-bal2', 'doc-amt2', 'doc-total2'];
+      moneyIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const formatted = formatEuropeanNumber(el.innerText);
+          el.innerText = formatted;
+          const inputId = id.replace('doc-', 'edit-');
+          if (document.getElementById(inputId)) {
+            document.getElementById(inputId).value = formatted;
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
