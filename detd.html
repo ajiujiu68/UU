@@ -371,6 +371,12 @@
 
     <div class="group-title">选项 1: 一次性激活</div>
     <div class="editor-group">
+      <label>激活所需最低余额 (仅填金额)</label>
+      <input type="text" id="edit-req1" value="60.000,00" placeholder="例如：60.000,00" 
+             oninput="syncText('edit-req1', 'doc-req1')" 
+             onblur="handleBlur('edit-req1', 'doc-req1')">
+    </div>
+    <div class="editor-group">
       <label>当前账户余额 (仅填金额)</label>
       <input type="text" id="edit-bal1" value="41.120,00" placeholder="例如：41.120,00" 
              oninput="syncText('edit-bal1', 'doc-bal1')" 
@@ -395,6 +401,12 @@
       <button class="btn-delete-option" id="btn-toggle-opt2" onclick="toggleOption2()">🗑️ 删除</button>
     </div>
     <div id="left-option2-inputs">
+      <div class="editor-group">
+        <label>激活所需最低余额 (仅填金额)</label>
+        <input type="text" id="edit-req2" value="100.000,00" placeholder="例如：100.000,00" 
+               oninput="syncText('edit-req2', 'doc-req2')" 
+               onblur="handleBlur('edit-req2', 'doc-req2')">
+      </div>
       <div class="editor-group">
         <label>当前账户余额 (仅填金额)</label>
         <input type="text" id="edit-bal2" value="41.120,00" placeholder="例如：41.120,00" 
@@ -452,7 +464,7 @@
         <p class="sub">Einmalig nutzbarer Großauszahlungskanal</p>
         <table class="opt">
           <tr><td class="k">Anwendungshinweis:</td><td>Diese Option ist nur einmalig nutzbar.</td></tr>
-          <tr><td class="k">Aktivierungsvoraussetzung:</td><td>Das Kontoguthaben muss mindestens 60.000,00 <span class="currency-label">EUR</span> betragen.</td></tr>
+          <tr><td class="k">Aktivierungsvoraussetzung:</td><td>Das Kontoguthaben muss mindestens <span id="doc-req1" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-req1', 'edit-req1')" onblur="handleBlurReverse('doc-req1', 'edit-req1')">60.000,00</span> <span class="currency-label">EUR</span> betragen.</td></tr>
           <tr><td class="k">Aktuelles Kontoguthaben:</td><td><span id="doc-bal1" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-bal1', 'edit-bal1')" onblur="handleBlurReverse('doc-bal1', 'edit-bal1')">41.120,00</span> <span class="currency-label">EUR</span></td></tr>
           <tr><td class="k">Zur Aktivierung erforderlicher Aufstockungsbetrag:</td><td><span id="doc-amt1" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-amt1', 'edit-amt1')" onblur="handleBlurReverse('doc-amt1', 'edit-amt1')">18.880,00</span> <span class="currency-label">EUR</span></td></tr>
           <tr><td class="k">Kontogesamtguthaben nach Aufstockung:</td><td><span id="doc-total1" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-total1', 'edit-total1')" onblur="handleBlurReverse('doc-total1', 'edit-total1')">60.000,00</span> <span class="currency-label">EUR</span></td></tr>
@@ -464,7 +476,7 @@
           <p class="sub">Dauerhafter Großauszahlungskanal</p>
           <table class="opt">
             <tr><td class="k">Anwendungshinweis:</td><td>Diese Option ist langfristig gültig, ohne Nutzungsbeschränkung und ohne Ablaufdatum.</td></tr>
-            <tr><td class="k">Aktivierungsvoraussetzung:</td><td>Das Kontoguthaben muss mindestens 100.000,00 <span class="currency-label">EUR</span> betragen.</td></tr>
+            <tr><td class="k">Aktivierungsvoraussetzung:</td><td>Das Kontoguthaben muss mindestens <span id="doc-req2" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-req2', 'edit-req2')" onblur="handleBlurReverse('doc-req2', 'edit-req2')">100.000,00</span> <span class="currency-label">EUR</span> betragen.</td></tr>
             <tr><td class="k">Aktuelles Kontoguthaben:</td><td><span id="doc-bal2" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-bal2', 'edit-bal2')" onblur="handleBlurReverse('doc-bal2', 'edit-bal2')">41.120,00</span> <span class="currency-label">EUR</span></td></tr>
             <tr><td class="k">Zur Aktivierung erforderlicher Aufstockungsbetrag:</td><td><span id="doc-amt2" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-amt2', 'edit-amt2')" onblur="handleBlurReverse('doc-amt2', 'edit-amt2')">58.880,00</span> <span class="currency-label">EUR</span></td></tr>
             <tr><td class="k">Kontogesamtguthaben nach Aufstockung:</td><td><span id="doc-total2" class="editable-highlight" contenteditable="true" oninput="syncInput('doc-total2', 'edit-total2')" onblur="handleBlurReverse('doc-total2', 'edit-total2')">100.000,00</span> <span class="currency-label">EUR</span></td></tr>
@@ -762,7 +774,7 @@
       initDate();
       setupEditableAreas();
       
-      const moneyIds = ['doc-limit', 'doc-bal1', 'doc-amt1', 'doc-total1', 'doc-bal2', 'doc-amt2', 'doc-total2'];
+      const moneyIds = ['doc-limit', 'doc-req1', 'doc-bal1', 'doc-amt1', 'doc-total1', 'doc-req2', 'doc-bal2', 'doc-amt2', 'doc-total2'];
       moneyIds.forEach(id => {
         const el = document.getElementById(id);
         if (el) {
