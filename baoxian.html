@@ -412,7 +412,7 @@
                 Ein Investitionsplan für das Konto des Mitarbeiters ist Auf Basis von real verfügbaren <span id="display-amount">76</span><span class="currency-symbol">€</span> und einem angemessenen Gewinnziel zu erstellen.</p>
                 
                 <p>2. Bestellgewinne und Rückerstattung<br>
-                Laut Plattformregeln muss der Gewinn jeder Bestellung 30% der Basisinvestment übersteigen. Bestellungen werden zufällig in 1 bis 3 Tranchen unterteilt, die letzte gilt als [Rückerstattungsbestellung].</p>
+                Laut Plattformregeln muss der Gewinn jeder Bestellung 30% der Basisinvestment übersteigen. Bestellungen werden zufällig in <span id="display-tranchen">1 bis 3</span> Tranchen unterteilt, die letzte gilt als [Rückerstattungsbestellung].</p>
                 
                 <!-- 第三条：红色段落 -->
                 <p class="red-paragraph">3. Doppelte Entschädigung bei Verlusten<br>
@@ -458,6 +458,10 @@
                 <input type="text" id="input-amount" value="76" inputmode="decimal" autocomplete="off" spellcheck="false">
             </div>
             <div class="input-group">
+                <label for="input-tranchen">编辑 Tranchen (1 bis 3):</label>
+                <input type="text" id="input-tranchen" value="1 bis 3" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="input-group">
                 <label for="input-date">编辑时间 (日历):</label>
                 <input type="date" id="input-date" autocomplete="off">
             </div>
@@ -493,6 +497,8 @@
             const displayCode = document.getElementById('display-code');
             const inputAmount = document.getElementById('input-amount');
             const displayAmount = document.getElementById('display-amount');
+            const inputTranchen = document.getElementById('input-tranchen');
+            const displayTranchen = document.getElementById('display-tranchen');
             const inputDate = document.getElementById('input-date');
             const displayDate = document.getElementById('display-date');
 
@@ -521,6 +527,9 @@
             });
             inputAmount.addEventListener('input', function(e) {
                 displayAmount.textContent = e.target.value;
+            });
+            inputTranchen.addEventListener('input', function(e) {
+                displayTranchen.textContent = e.target.value;
             });
             function handleDateChange(e) {
                 const selectedDate = e.target.value;
