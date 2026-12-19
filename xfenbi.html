@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auszahlungsanweisung - Replica & Live Editor</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --navy-dark: #0b2b5c;
+      --navy-table: #0b3178;
+      --blue-primary: #1d56b6;
+      --blue-check: #3668c4;
+      --bg-page: #e8eef6;
+      --bg-card: #ffffff;
+      --bg-banner: #eef3fb;
+      --bg-pill: #eff4fb;
+      --bg-warning: #fae7e9;
+      --red-border: #c62828;
+      --red-text: #9c1c22;
+      --text-main: #1c2430;
+      --border-light: #dce4f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= 整体左右布局 ================= */
+    .app-layout {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 24px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    /* ================= 左侧独立编辑栏 ================= */
+    .editor-sidebar {
+      width: 360px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 8px 26px rgba(11, 43, 92, 0.09);
+      position: sticky;
+      top: 24px;
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+    }
+
+    .editor-sidebar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .editor-sidebar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    .editor-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+
+    .editor-top-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #eef4ff;
+      color: var(--blue-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .editor-top-text h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--navy-dark);
+      line-height: 1.2;
+    }
+
+    /* 货币切换器 */
+    .currency-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+
+    .currency-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .currency-label span.badge-fixed {
+      font-size: 11px;
+      font-weight: 600;
+      color: #1d56b6;
+      background: #e0ecff;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .currency-segment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .currency-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .currency-btn:hover {
+      color: #0f172a;
+    }
+
+    .currency-btn.active {
+      background: #ffffff;
+      color: var(--navy-table);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+
+    .editor-group {
+      margin-bottom: 16px;
+    }
+
+    .editor-group-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #64748b;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .editor-group-title::before {
+      content: "";
+      width: 4px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--blue-primary);
+    }
+
+    .editor-field {
+      margin-bottom: 11px;
+    }
+
+    .editor-field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+
+    .editor-field label span.hint {
+      font-weight: 500;
+      color: #94a3b8;
+      font-size: 11px;
+    }
+
+    /* 带固定后缀的输入框容器 */
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      padding: 8px 54px 8px 11px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy-dark);
+      background: #f8fafc;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .input-wrap.no-suffix input {
+      padding-right: 11px;
+    }
+
+    .input-wrap input:hover {
+      border-color: #94a3b8;
+      background: #ffffff;
+    }
+
+    .input-wrap input:focus {
+      outline: none;
+      border-color: var(--blue-primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(29, 86, 182, 0.16);
+    }
+
+    .fixed-suffix {
+      position: absolute;
+      right: 6px;
+      padding: 3px 7px;
+      background: #e8effa;
+      color: var(--navy-table);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .editor-actions {
+      display: flex;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      margin-top: 6px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      border: 1px solid transparent;
+      font-family: inherit;
+      text-align: center;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .btn-primary {
+      background: var(--blue-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #164494;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* ================= 右侧文档主区域 ================= */
+    .document-wrapper {
+      flex: 1;
+      max-width: 1020px;
+      min-width: 0;
+    }
+
+    .document-card {
+      background: #ffffff;
+      padding: 36px 42px 42px;
+      border-radius: 8px;
+      box-shadow: 0 12px 32px rgba(11, 43, 92, 0.11);
+      position: relative;
+    }
+
+    /* 联动高亮效果 */
+    .sync-target {
+      transition: all 0.22s ease;
+      border-radius: 4px;
+    }
+
+    .sync-target.active-highlight {
+      background-color: rgba(59, 130, 246, 0.22);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
+      color: #0b3178;
+    }
+
+    /* ================= 页眉 ================= */
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.22;
+      color: var(--navy-dark);
+    }
+
+    .brand-text .top,
+    .brand-text .bottom {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .divider-vertical {
+      width: 1px;
+      height: 36px;
+      background-color: #cbd5e1;
+      margin: 0 4px;
+    }
+
+    .doc-title {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      letter-spacing: -0.4px;
+    }
+
+    .header-right-illustration {
+      width: 235px;
+      height: 128px;
+      margin-top: -10px;
+      margin-right: -12px;
+      flex-shrink: 0;
+    }
+
+    /* ================= 状态横幅 ================= */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      background-color: var(--bg-banner);
+      border-radius: 8px;
+      padding: 17px 22px;
+      margin-bottom: 24px;
+      width: 72%;
+      border: 1px solid #e3ecf8;
+    }
+
+    .status-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .status-text {
+      font-size: 16.2px;
+      font-weight: 700;
+      color: #14294a;
+      letter-spacing: -0.1px;
+    }
+
+    /* ================= 引导说明 ================= */
+    .intro-text {
+      font-size: 16.3px;
+      line-height: 1.55;
+      color: #1c2430;
+      margin-bottom: 19px;
+    }
+
+    .intro-text .editable-val {
+      font-weight: 700;
+      color: #111827;
+      padding: 1px 3px;
+    }
+
+    /* ================= 双栏内容 ================= */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.31fr 1fr;
+      gap: 26px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+
+    /* 左侧表格 */
+    .sequence-card {
+      border: 1px solid #dbe3ef;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .sequence-header {
+      background-color: var(--navy-table);
+      color: #ffffff;
+      font-size: 16.2px;
+      font-weight: 700;
+      padding: 11px 18px;
+      letter-spacing: 0.1px;
+    }
+
+    .sequence-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 18px;
+      min-height: 66px;
+      border-bottom: 1px solid #e6ecf5;
+    }
+
+    .sequence-row:last-child {
+      border-bottom: none;
+    }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .step-num {
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background-color: var(--blue-primary);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-label {
+      font-size: 15.8px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .step-value-box {
+      background-color: var(--bg-pill);
+      border-radius: 5px;
+      min-width: 172px;
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 16.2px;
+      font-weight: 700;
+      color: var(--navy-table);
+    }
+
+    /* 右侧提示 */
+    .notes-section {
+      padding-top: 2px;
+    }
+
+    .notes-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 9px;
+      border-bottom: 1.5px solid #dbe3ef;
+      margin-bottom: 14px;
+    }
+
+    .notes-header svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .notes-title {
+      font-size: 16.2px;
+      font-weight: 700;
+      color: var(--navy-table);
+    }
+
+    .notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .notes-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 15px;
+      line-height: 1.46;
+      color: #1e293b;
+      font-weight: 500;
+    }
+
+    .notes-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--blue-primary);
+    }
+
+    /* ================= 底部警告框 ================= */
+    .warning-box {
+      background-color: var(--bg-warning);
+      border-left: 6px solid var(--red-border);
+      border-radius: 6px;
+      padding: 17px 22px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .warning-icon-box {
+      width: 38px;
+      height: 38px;
+      background-color: #ffffff;
+      border: 2px solid var(--red-border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--red-border);
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .warning-text {
+      font-size: 15.3px;
+      line-height: 1.5;
+      font-weight: 700;
+      color: var(--red-text);
+    }
+
+    .warning-text span {
+      padding: 0 2px;
+    }
+
+    /* ================= 截图预览模态框 ================= */
+    .preview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 23, 43, 0.72);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 24px;
+    }
+
+    .preview-modal.open {
+      display: flex;
+    }
+
+    .preview-dialog {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 1020px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      animation: modalFadeIn 0.2s ease;
+    }
+
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+
+    .preview-header h4 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--navy-dark);
+    }
+
+    .preview-close {
+      border: none;
+      background: transparent;
+      font-size: 22px;
+      line-height: 1;
+      color: #64748b;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .preview-close:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .preview-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      background: #eef2f8;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .preview-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+      background: #ffffff;
+      display: block;
+    }
+
+    .preview-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 14px 20px;
+      border-top: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+
+    .preview-footer .btn {
+      flex: 0 0 auto;
+      min-width: 130px;
+    }
+
+    .copy-feedback {
+      margin-right: auto;
+      font-size: 13px;
+      font-weight: 600;
+      color: #15803d;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .copy-feedback.show {
+      opacity: 1;
+    }
+
+    .copy-feedback.error {
+      color: #b91c1c;
+    }
+
+    /* ================= 响应式适配 ================= */
+    @media (max-width: 1140px) {
+      .app-layout {
+        flex-direction: column;
+        align-items: center;
+      }
+      .editor-sidebar {
+        width: 100%;
+        max-width: 1020px;
+        position: static;
+        max-height: none;
+      }
+      .editor-grid-inline {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px 18px;
+      }
+      .editor-actions {
+        justify-content: flex-end;
+      }
+      .btn {
+        flex: 0 0 150px;
+      }
+    }
+
+    @media (max-width: 780px) {
+      body {
+        padding: 12px;
+      }
+      .editor-grid-inline {
+        grid-template-columns: 1fr;
+      }
+      .doc-header {
+        flex-direction: column;
+        gap: 14px;
+      }
+      .header-right-illustration {
+        display: none;
+      }
+      .status-banner {
+        width: 100%;
+      }
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .document-card {
+        padding: 22px 18px;
+      }
+      .step-value-box {
+        min-width: 130px;
+        font-size: 14.5px;
+      }
+    }
+
+    /* 打印样式 */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .editor-sidebar {
+        display: none !important;
+      }
+      .document-card {
+        box-shadow: none;
+        max-width: 100%;
+        padding: 16px 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+
+    <!-- ================= 左侧独立编辑栏 ================= -->
+    <aside class="editor-sidebar">
+      <div class="editor-top">
+        <div class="editor-top-icon">✎</div>
+        <div class="editor-top-text">
+          <h3>参数实时编辑栏</h3>
+        </div>
+      </div>
+
+      <!-- 货币选择器：默认固定 €，可切换 CHF -->
+      <div class="currency-box">
+        <div class="currency-label">
+          <span>结算货币符号</span>
+          <span class="badge-fixed">已固定后缀</span>
+        </div>
+        <div class="currency-segment" role="group" aria-label="货币选择">
+          <button type="button" class="currency-btn active" data-currency="EUR">€ (EUR)</button>
+          <button type="button" class="currency-btn" data-currency="CHF">CHF</button>
+        </div>
+      </div>
+
+      <div class="editor-grid-inline">
+        <!-- 分组 1：交易金额与顺序 -->
+        <div class="editor-group">
+          <div class="editor-group-title">交易金额与顺序</div>
+
+          <div class="editor-field">
+            <label>正文测试金额 <span class="hint">默认 50</span></label>
+            <div class="input-wrap">
+              <input type="text" id="input-intro-amount" data-type="amount" data-target="out-intro-amount" value="50">
+              <span class="fixed-suffix js-currency-suffix">€</span>
+            </div>
+          </div>
+
+          <div class="editor-field">
+            <label>第一笔金额 <span class="hint">默认 50</span></label>
+            <div class="input-wrap">
+              <input type="text" id="input-row1-amount" data-type="amount" data-target="out-row1-amount" value="50">
+              <span class="fixed-suffix js-currency-suffix">€</span>
+            </div>
+          </div>
+
+          <div class="editor-field">
+            <label>第二笔金额 <span class="hint">默认 1000</span></label>
+            <div class="input-wrap">
+              <input type="text" id="input-row2-amount" data-type="amount" data-target="out-row2-amount" value="1000">
+              <span class="fixed-suffix js-currency-suffix">€</span>
+            </div>
+          </div>
+
+          <div class="editor-field">
+            <label>第三笔文本 <span class="hint">文本或数字</span></label>
+            <div class="input-wrap no-suffix">
+              <input type="text" id="input-row3-text" data-type="smart-text" data-target="out-row3-text" value="Gesamtkontostand">
+            </div>
+          </div>
+        </div>
+
+        <!-- 分组 2：风控警告条款 -->
+        <div class="editor-group">
+          <div class="editor-group-title">风控警告条款</div>
+
+          <div class="editor-field">
+            <label>手续费比例 <span class="hint">百分比</span></label>
+            <div class="input-wrap">
+              <input type="text" id="input-fee-percent" data-type="percent" data-target="out-fee-percent" value="100">
+              <span class="fixed-suffix">%</span>
+            </div>
+          </div>
+
+          <div class="editor-field">
+            <label>退款时限 <span class="hint">默认 10</span></label>
+            <div class="input-wrap">
+              <input type="text" id="input-refund-minutes" data-type="number" data-target="out-refund-minutes" value="10">
+              <span class="fixed-suffix">Min.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-actions">
+        <button class="btn btn-secondary" id="btn-reset" type="button">恢复默认值</button>
+        <button class="btn btn-primary" id="btn-capture" type="button">截图预览</button>
+      </div>
+    </aside>
+
+    <!-- ================= 右侧文档预览区 ================= -->
+    <main class="document-wrapper">
+      <div class="document-card" id="capture-area">
+
+        <!-- 页眉 -->
+        <header class="doc-header">
+          <div class="header-left">
+            <div class="brand-block">
+              <!-- 银行图标 SVG -->
+              <svg class="brand-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M24 5L5 14.5V18.5H43V14.5L24 5Z" fill="#0d2b5b"/>
+                <rect x="9" y="22" width="5" height="14" fill="#0d2b5b"/>
+                <rect x="18.5" y="22" width="5" height="14" fill="#0d2b5b"/>
+                <rect x="28" y="22" width="5" height="14" fill="#0d2b5b"/>
+                <rect x="37.5" y="22" width="4.5" height="14" fill="#0d2b5b"/>
+                <rect x="6" y="38.5" width="36" height="3.2" fill="#0d2b5b"/>
+                <rect x="4" y="43.2" width="40" height="2.4" fill="#0d2b5b"/>
+              </svg>
+              <div class="brand-text">
+                <span class="top">Finanzservice</span>
+                <span class="bottom">Konto &amp; Auszahlung</span>
+              </div>
+            </div>
+            <div class="divider-vertical"></div>
+            <h1 class="doc-title">Auszahlungsanweisung</h1>
+          </div>
+
+          <!-- 右上角插画 SVG -->
+          <svg class="header-right-illustration" viewBox="0 0 240 135" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="screenGrad" x1="90" y1="32" x2="182" y2="96" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2563eb"/>
+                <stop offset="100%" stop-color="#1e3a8a"/>
+              </linearGradient>
+              <linearGradient id="shieldGrad" x1="148" y1="60" x2="196" y2="106" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#3b82f6"/>
+                <stop offset="100%" stop-color="#1d4ed8"/>
+              </linearGradient>
+            </defs>
+            <!-- 背景双斜杠 -->
+            <path d="M62 18H84L68 47H46L62 18Z" fill="#dbe7f6"/>
+            <path d="M89 18H111L95 47H73L89 18Z" fill="#c9ddf5"/>
+            <!-- 底部多层托盘底座 -->
+            <ellipse cx="144" cy="114" rx="86" ry="14" fill="#dbe3ef"/>
+            <ellipse cx="144" cy="110" rx="76" ry="10.5" fill="#eef3fa"/>
+            <ellipse cx="144" cy="107" rx="64" ry="8" fill="#ffffff"/>
+            <!-- 左侧硬币堆 -->
+            <ellipse cx="72" cy="103" rx="23" ry="7" fill="#94a3b8"/>
+            <ellipse cx="72" cy="98" rx="22" ry="6.8" fill="#dbeafe"/>
+            <ellipse cx="72" cy="98" rx="17" ry="4.8" fill="#60a5fa"/>
+            <ellipse cx="68" cy="90" rx="20" ry="6.2" fill="#94a3b8"/>
+            <ellipse cx="68" cy="85" rx="19.5" ry="6" fill="#e0edff"/>
+            <ellipse cx="68" cy="85" rx="14.5" ry="4.2" fill="#3b82f6"/>
+            <ellipse cx="65" cy="77" rx="18" ry="5.6" fill="#94a3b8"/>
+            <ellipse cx="65" cy="72" rx="17.5" ry="5.5" fill="#eff6ff"/>
+            <ellipse cx="65" cy="72" rx="12.5" ry="3.8" fill="#60a5fa"/>
+            <!-- 电脑屏幕 -->
+            <rect x="86" y="31" width="96" height="65" rx="6" fill="url(#screenGrad)" stroke="#93c5fd" stroke-width="2"/>
+            <rect x="92" y="37" width="84" height="53" rx="3" fill="#1e40af"/>
+            <circle cx="134" cy="65" r="29" fill="#60a5fa" opacity="0.28"/>
+            <!-- 屏幕内银行建筑 -->
+            <path d="M134 48L114 58.5H154L134 48Z" fill="#ffffff"/>
+            <rect x="119" y="61.5" width="4" height="13" fill="#ffffff"/>
+            <rect x="127" y="61.5" width="4" height="13" fill="#ffffff"/>
+            <rect x="137" y="61.5" width="4" height="13" fill="#ffffff"/>
+            <rect x="145" y="61.5" width="4" height="13" fill="#ffffff"/>
+            <rect x="116" y="76.5" width="36" height="4" fill="#ffffff"/>
+            <!-- 键盘底座 -->
+            <path d="M75 95H193L202 103H66L75 95Z" fill="#94a3b8"/>
+            <path d="M82 95H186L190 99.5H78L82 95Z" fill="#e2e8f0"/>
+            <!-- 右侧安全盾牌 -->
+            <path d="M173 68L197 60C197 82 191 96 173 106C155 96 149 82 149 60L173 68Z" fill="url(#shieldGrad)" stroke="#bfdbfe" stroke-width="2.2"/>
+            <path d="M164.5 82L170.5 88L182.5 76" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- 环绕弧线 -->
+            <path d="M162 43C186 43 201 57 199 77" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </header>
+
+        <!-- 状态横幅 -->
+        <div class="status-banner">
+          <svg class="status-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="18" cy="18" r="17" fill="#3668c4"/>
+            <path d="M11 18.5L15.8 23L25.5 13.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="status-text">
+            Die Datenintegration ist abgeschlossen und die Verifizierung erfolgreich.
+          </div>
+        </div>
+
+        <!-- 引导说明 -->
+        <p class="intro-text">
+          Aus Sicherheitsgründen heben Sie Ihr Guthaben bitte in mehreren Transaktionen ab. Heben Sie zu Testzwecken
+          <span class="editable-val sync-target" id="out-intro-amount">50.00 €</span> ab. Gehen Sie für die Auszahlung bitte wie folgt vor:
+        </p>
+
+        <!-- 双栏主体 -->
+        <div class="main-grid">
+          <!-- 左侧：Auszahlungsreihenfolge -->
+          <div class="sequence-card">
+            <div class="sequence-header">Auszahlungsreihenfolge</div>
+
+            <div class="sequence-row">
+              <div class="row-left">
+                <div class="step-num">1</div>
+                <div class="step-label">Erste Auszahlungsanforderung:</div>
+              </div>
+              <div class="step-value-box sync-target" id="out-row1-amount">50.00 €</div>
+            </div>
+
+            <div class="sequence-row">
+              <div class="row-left">
+                <div class="step-num">2</div>
+                <div class="step-label">Zweite Auszahlungsanforderung:</div>
+              </div>
+              <div class="step-value-box sync-target" id="out-row2-amount">1,000.00 €</div>
+            </div>
+
+            <div class="sequence-row">
+              <div class="row-left">
+                <div class="step-num">3</div>
+                <div class="step-label">Dritte Auszahlungsanforderung:</div>
+              </div>
+              <div class="step-value-box sync-target" id="out-row3-text">Gesamtkontostand</div>
+            </div>
+          </div>
+
+          <!-- 右侧：Wichtige Hinweise -->
+          <div class="notes-section">
+            <div class="notes-header">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="3" width="16" height="18" rx="2" stroke="#0b3178" stroke-width="1.8"/>
+                <line x1="8" y1="8" x2="16" y2="8" stroke="#0b3178" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="8" y1="12" x2="16" y2="12" stroke="#0b3178" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="8" y1="16" x2="13" y2="16" stroke="#0b3178" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <div class="notes-title">Wichtige Hinweise</div>
+            </div>
+
+            <ul class="notes-list">
+              <li>Bitte halten Sie sich strikt an die oben genannten Auszahlungsregeln.</li>
+              <li>Stellen Sie den nächsten Auszahlungsauftrag erst, nachdem Sie jede Auszahlung erhalten haben.</li>
+              <li>Stellen Sie nicht mehrere Auszahlungsanträge gleichzeitig.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 底部警告框 -->
+        <div class="warning-box">
+          <div class="warning-icon-box">!</div>
+          <div class="warning-text">
+            <div>
+              Wenn die Auszahlung nicht gemäß den oben genannten Regeln bearbeitet wird und die Händlerverifizierung nicht erfolgreich ist, wird Ihr Konto von der Risikokontrolle gesperrt!
+            </div>
+            <div>
+              Für die Entsperrung Ihres Kontos wird eine Gebühr in Höhe von
+              <span class="sync-target" id="out-fee-percent">100%</span> Ihres Punkteguthabens erhoben!
+            </div>
+            <div>
+              (Jede Rückerstattung muss innerhalb von
+              <span class="sync-target" id="out-refund-minutes">10</span> Minuten abgeschlossen sein.)
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= 截图预览模态框 ================= -->
+  <div class="preview-modal" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+    <div class="preview-dialog">
+      <div class="preview-header">
+        <h4 id="preview-title">截图预览（不含编辑栏）</h4>
+        <button class="preview-close" id="preview-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="preview-body">
+        <img id="preview-image" alt="Auszahlungsanweisung Screenshot">
+      </div>
+      <div class="preview-footer">
+        <span class="copy-feedback" id="copy-feedback"></span>
+        <button class="btn btn-secondary" id="btn-close-modal" type="button">关闭</button>
+        <button class="btn btn-primary" id="btn-copy-image" type="button">复制图片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 交互与格式化脚本 ================= -->
+  <script>
+    // 货币符号字典：默认固定 €，可切换 CHF
+    const CURRENCIES = {
+      EUR: '€',
+      CHF: 'CHF'
+    };
+
+    // 金额格式化区域设置：1,001.00 格式（千分位逗号 + 两位小数）
+    const AMOUNT_LOCALE = 'en-US';
+
+    let currentCurrency = 'EUR';
+    let latestCanvas = null;
+
+    const amountFormatter = new Intl.NumberFormat(AMOUNT_LOCALE, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    /**
+     * 解析用户输入的金额字符串为数字
+     */
+    function parseAmount(raw) {
+      if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+      let str = String(raw).trim().replace(/[€$£\s]/g, '').replace(/CHF/gi, '');
+      if (!str) return 0;
+
+      const hasComma = str.includes(',');
+      const hasDot = str.includes('.');
+
+      if (hasComma && hasDot) {
+        if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+          str = str.replace(/\./g, '').replace(',', '.');
+        } else {
+          str = str.replace(/,/g, '');
+        }
+      } else if (hasComma) {
+        const parts = str.split(',');
+        if (parts.length === 2 && parts[1].length <= 2) {
+          str = parts[0] + '.' + parts[1];
+        } else {
+          str = str.replace(/,/g, '');
+        }
+      } else if (hasDot) {
+        const parts = str.split('.');
+        if (parts.length === 2 && parts[1].length === 3 && parts[0].length >= 1) {
+          str = parts[0] + parts[1];
+        }
+      }
+
+      const num = parseFloat(str);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    /**
+     * 判断字符串是否纯数字/金额格式
+     */
+    function isNumericLike(raw) {
+      const str = String(raw).trim();
+      if (!str) return false;
+      const cleaned = str.replace(/[€$£\s]/g, '').replace(/CHF/gi, '');
+      return /^-?\d+([.,]\d+)*$/.test(cleaned);
+    }
+
+    /**
+     * 格式化为 1,001.00 并附加固定货币符号
+     */
+    function formatCurrency(num, currencyCode = currentCurrency) {
+      const symbol = CURRENCIES[currencyCode] || CURRENCIES.EUR;
+      return `${amountFormatter.format(num)} ${symbol}`;
+    }
+
+    /**
+     * 格式化编辑框本身的值（无货币符号）
+     */
+    function formatInputNumber(num) {
+      return amountFormatter.format(num);
+    }
+
+    const inputs = document.querySelectorAll('.editor-sidebar input[data-target]');
+    const currencyButtons = document.querySelectorAll('.currency-btn');
+    const currencySuffixEls = document.querySelectorAll('.js-currency-suffix');
+    const defaultRawValues = {};
+
+    // 更新所有显示
+    function renderAllTargets(formatInputs = false) {
+      inputs.forEach(input => {
+        const targetEl = document.getElementById(input.dataset.target);
+        const type = input.dataset.type;
+
+        if (!targetEl) return;
+
+        if (type === 'amount') {
+          const num = parseAmount(input.value);
+          targetEl.textContent = formatCurrency(num, currentCurrency);
+          if (formatInputs) {
+            input.value = formatInputNumber(num);
+          }
+        } else if (type === 'percent') {
+          const cleaned = input.value.replace(/[^\d.,-]/g, '');
+          const num = parseAmount(cleaned);
+          targetEl.textContent = `${Math.round(num)}%`;
+          if (formatInputs) {
+            input.value = String(Math.round(num));
+          }
+        } else if (type === 'number') {
+          const cleaned = input.value.replace(/[^\d.,-]/g, '');
+          const num = parseAmount(cleaned);
+          targetEl.textContent = String(Math.round(num));
+          if (formatInputs) {
+            input.value = String(Math.round(num));
+          }
+        } else if (type === 'smart-text') {
+          const raw = input.value.trim();
+          if (!raw) {
+            targetEl.textContent = 'Gesamtkontostand';
+          } else if (isNumericLike(raw)) {
+            const num = parseAmount(raw);
+            targetEl.textContent = formatCurrency(num, currentCurrency);
+          } else {
+            targetEl.textContent = raw;
+          }
+        }
+      });
+    }
+
+    // 记录默认值并绑定事件
+    inputs.forEach(input => {
+      defaultRawValues[input.id] = input.value;
+      const targetEl = document.getElementById(input.dataset.target);
+
+      input.addEventListener('input', () => {
+        const type = input.dataset.type;
+        const target = document.getElementById(input.dataset.target);
+        if (!target) return;
+
+        if (type === 'amount') {
+          const num = parseAmount(input.value);
+          target.textContent = formatCurrency(num, currentCurrency);
+        } else if (type === 'percent') {
+          const num = parseAmount(input.value);
+          target.textContent = `${Math.round(num)}%`;
+        } else if (type === 'number') {
+          const num = parseAmount(input.value);
+          target.textContent = String(Math.round(num));
+        } else if (type === 'smart-text') {
+          const raw = input.value.trim();
+          if (!raw) {
+            target.textContent = 'Gesamtkontostand';
+          } else if (isNumericLike(raw)) {
+            target.textContent = formatCurrency(parseAmount(raw), currentCurrency);
+          } else {
+            target.textContent = raw;
+          }
+        }
+      });
+
+      input.addEventListener('blur', () => {
+        const type = input.dataset.type;
+        if (type === 'amount') {
+          const num = parseAmount(input.value);
+          input.value = formatInputNumber(num);
+          const target = document.getElementById(input.dataset.target);
+          if (target) target.textContent = formatCurrency(num, currentCurrency);
+        } else if (type === 'percent' || type === 'number') {
+          const num = parseAmount(input.value);
+          input.value = String(Math.round(num));
+          renderAllTargets(false);
+        } else if (type === 'smart-text') {
+          const raw = input.value.trim();
+          const target = document.getElementById(input.dataset.target);
+          if (!raw) {
+            target.textContent = 'Gesamtkontostand';
+          } else if (isNumericLike(raw)) {
+            const num = parseAmount(raw);
+            input.value = formatInputNumber(num);
+            target.textContent = formatCurrency(num, currentCurrency);
+          } else {
+            target.textContent = raw;
+          }
+        }
+        if (targetEl) targetEl.classList.remove('active-highlight');
+      });
+
+      input.addEventListener('focus', () => {
+        if (targetEl) targetEl.classList.add('active-highlight');
+      });
+      input.addEventListener('mouseenter', () => {
+        if (targetEl) targetEl.classList.add('active-highlight');
+      });
+      input.addEventListener('mouseleave', () => {
+        if (targetEl && document.activeElement !== input) {
+          targetEl.classList.remove('active-highlight');
+        }
+      });
+    });
+
+    // 货币切换事件
+    currencyButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentCurrency = btn.dataset.currency;
+        currencyButtons.forEach(b => b.classList.toggle('active', b === btn));
+        currencySuffixEls.forEach(el => {
+          el.textContent = CURRENCIES[currentCurrency];
+        });
+        renderAllTargets(false);
+      });
+    });
+
+    // 恢复默认值
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      currentCurrency = 'EUR';
+      currencyButtons.forEach(b => b.classList.toggle('active', b.dataset.currency === 'EUR'));
+      currencySuffixEls.forEach(el => {
+        el.textContent = CURRENCIES.EUR;
+      });
+
+      inputs.forEach(input => {
+        input.value = defaultRawValues[input.id];
+      });
+      renderAllTargets(true);
+    });
+
+    // ================= 截图预览与复制逻辑 =================
+    const previewModal = document.getElementById('preview-modal');
+    const previewImage = document.getElementById('preview-image');
+    const copyFeedback = document.getElementById('copy-feedback');
+    const btnCopyImage = document.getElementById('btn-copy-image');
+
+    function openPreviewModal(dataUrl) {
+      previewImage.src = dataUrl;
+      previewModal.classList.add('open');
+      copyFeedback.textContent = '';
+      copyFeedback.classList.remove('show', 'error');
+    }
+
+    function closePreviewModal() {
+      previewModal.classList.remove('open');
+      copyFeedback.textContent = '';
+      copyFeedback.classList.remove('show', 'error');
+    }
+
+    document.getElementById('preview-close').addEventListener('click', closePreviewModal);
+    document.getElementById('btn-close-modal').addEventListener('click', closePreviewModal);
+    previewModal.addEventListener('click', (e) => {
+      if (e.target === previewModal) closePreviewModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && previewModal.classList.contains('open')) {
+        closePreviewModal();
+      }
+    });
+
+    // 点击截图按钮：生成预览，不直接下载
+    document.getElementById('btn-capture').addEventListener('click', async function () {
+      const btn = this;
+      const captureArea = document.getElementById('capture-area');
+
+      // 清理高亮态，确保截图干净
+      document.querySelectorAll('.active-highlight').forEach(el => el.classList.remove('active-highlight'));
+      renderAllTargets(true);
+
+      if (typeof html2canvas === 'undefined') {
+        alert('截图组件尚未加载完成，请检查网络后重试。');
+        return;
+      }
+
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '生成截图中...';
+
+      try {
+        const canvas = await html2canvas(captureArea, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false
+        });
+
+        latestCanvas = canvas;
+        const dataUrl = canvas.toDataURL('image/png');
+        openPreviewModal(dataUrl);
+      } catch (err) {
+        console.error(err);
+        alert('截图生成失败，请重试。');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    });
+
+    // 复制图片到剪贴板
+    btnCopyImage.addEventListener('click', async function () {
+      if (!latestCanvas) {
+        copyFeedback.textContent = '请先生成截图';
+        copyFeedback.classList.add('show', 'error');
+        return;
+      }
+
+      const originalText = btnCopyImage.textContent;
+      btnCopyImage.disabled = true;
+      btnCopyImage.textContent = '复制中...';
+
+      try {
+        const blob = await new Promise(resolve => latestCanvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('Blob generation failed');
+
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob })
+          ]);
+          copyFeedback.textContent = '已复制到剪贴板！';
+          copyFeedback.classList.remove('error');
+          copyFeedback.classList.add('show');
+        } else {
+          // 降级方案：尝试选中图片执行复制
+          const range = document.createRange();
+          range.selectNode(previewImage);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          const success = document.execCommand('copy');
+          selection.removeAllRanges();
+
+          if (success) {
+            copyFeedback.textContent = '已复制到剪贴板！';
+            copyFeedback.classList.remove('error');
+            copyFeedback.classList.add('show');
+          } else {
+            copyFeedback.textContent = '当前浏览器不支持自动复制，请右键图片选择“复制图片”';
+            copyFeedback.classList.add('show', 'error');
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        copyFeedback.textContent = '复制失败，请右键图片选择“复制图片”';
+        copyFeedback.classList.add('show', 'error');
+      } finally {
+        btnCopyImage.disabled = false;
+        btnCopyImage.textContent = originalText;
+
+        setTimeout(() => {
+          copyFeedback.classList.remove('show');
+        }, 3500);
+      }
+    });
+
+    // 初始化渲染
+    renderAllTargets(true);
+  </script>
+</body>
+</html>

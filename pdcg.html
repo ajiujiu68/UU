@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Systemauftrag Replikation - € / CHF</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+      color: #111827;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ================= 左右并排主容器 ================= */
+    .main-layout {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 28px;
+      width: 100%;
+      max-width: 980px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= 左侧独立编辑栏 ================= */
+    .editor-panel {
+      flex: 1 1 320px;
+      max-width: 380px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 2px dashed #f59e0b;
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      position: sticky;
+      top: 30px;
+    }
+
+    .editor-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .editor-panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fbbf24;
+      letter-spacing: 0.5px;
+    }
+
+    .editor-badge {
+      font-size: 11px;
+      background: #f59e0b;
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .editor-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .editor-field.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .editor-field label {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .editor-field input,
+    .editor-field select {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .editor-field input:focus,
+    .editor-field select:focus {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2);
+    }
+
+    #input-option-custom {
+      display: none;
+      cursor: text;
+      border-color: #fbbf24;
+      background: #0b1220;
+    }
+
+    #input-option-custom.visible {
+      display: block;
+    }
+
+    /* ================= 右侧复刻卡片主体 ================= */
+    .receipt-card {
+      flex: 0 1 480px;
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      padding: 24px 22px 28px;
+    }
+
+    .top-subtitle {
+      color: #1d63b8;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #eeeeee;
+    }
+
+    .header-row h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .user-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 0;
+      border-bottom: 1px solid #eeeeee;
+      font-size: 15px;
+    }
+
+    .user-label {
+      color: #6b7280;
+    }
+
+    .user-name {
+      color: #d32f2f;
+      font-weight: 700;
+    }
+
+    .order-section {
+      padding-top: 16px;
+    }
+
+    .order-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #000000;
+      margin-bottom: 5px;
+    }
+
+    .order-option {
+      font-size: 14px;
+      color: #757575;
+      margin-bottom: 16px;
+    }
+
+    .cost-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15.5px;
+      color: #333333;
+      margin-bottom: 18px;
+    }
+
+    .cost-value {
+      font-weight: 700;
+      color: #000000;
+      font-size: 16px;
+    }
+
+    .invoice-box {
+      background-color: #f0f6ff;
+      border: 1px solid #dce8f8;
+      border-radius: 8px;
+      padding: 18px 15px;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .invoice-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #222222;
+      margin-bottom: 10px;
+    }
+
+    .invoice-formula {
+      font-size: 18px;
+      color: #222222;
+      margin-bottom: 10px;
+      letter-spacing: 0.2px;
+    }
+
+    .invoice-total {
+      font-size: 19.5px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .divider {
+      height: 1px;
+      background-color: #eeeeee;
+      margin-bottom: 18px;
+    }
+
+    .payment-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #000000;
+      margin-bottom: 14px;
+    }
+
+    .payment-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .payment-btn {
+      background: #ffffff;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 16px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      min-height: 96px;
+      outline: none;
+      user-select: none;
+    }
+
+    .payment-btn:hover {
+      border-color: #93c5fd;
+      background: #f8fbff;
+      box-shadow: 0 2px 8px rgba(29, 99, 184, 0.08);
+    }
+
+    .payment-btn:focus-visible {
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+    }
+
+    /* 选中状态 */
+    .payment-btn.active {
+      border-color: #7fb0f5;
+      background: #f4f9ff;
+      box-shadow: 0 0 0 1px rgba(127, 176, 245, 0.28);
+    }
+
+    .payment-icon-wrap {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .payment-icon {
+      width: 32px;
+      height: 32px;
+      display: block;
+    }
+
+    .payment-btn span {
+      font-size: 14px;
+      font-weight: 500;
+      color: #111111;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .icon-svg {
+      width: 28px;
+      height: 28px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* 响应式：小屏幕自动堆叠 */
+    @media (max-width: 860px) {
+      .main-layout {
+        flex-direction: column;
+        align-items: center;
+      }
+      .editor-panel {
+        position: static;
+        max-width: 480px;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-layout">
+    <!-- 左侧独立编辑栏 -->
+    <div class="editor-panel">
+      <div class="editor-panel-header">
+        <span class="editor-panel-title">⚙️ 独立参数编辑栏</span>
+        <span class="editor-badge">实时同步</span>
+      </div>
+      <div class="editor-grid">
+        <div class="editor-field full-width">
+          <label for="input-username">Benutzername (用户名)</label>
+          <input type="text" id="input-username" value="Admin" placeholder="输入用户名">
+        </div>
+
+        <div class="editor-field full-width">
+          <label for="input-option-select">Option (订单选项)</label>
+          <select id="input-option-select">
+            <option value="Option 1 ausgewählt" selected>Option 1 ausgewählt</option>
+            <option value="Option 2 ausgewählt">Option 2 ausgewählt</option>
+            <option value="Option 3 ausgewählt">Option 3 ausgewählt</option>
+            <option value="custom">Benutzerdefinierter Text...</option>
+          </select>
+          <input type="text" id="input-option-custom" placeholder="请输入自定义文本...">
+        </div>
+
+        <div class="editor-field">
+          <label for="input-cost">Bestellkosten (订单金额)</label>
+          <input type="number" id="input-cost" value="600" step="0.01" placeholder="输入金额">
+        </div>
+        <div class="editor-field">
+          <label for="input-currency">Währung (货币单位)</label>
+          <select id="input-currency">
+            <option value="EUR" selected>€ (EUR)</option>
+            <option value="CHF">CHF</option>
+          </select>
+        </div>
+        <div class="editor-field">
+          <label for="input-base1">原余额</label>
+          <input type="number" id="input-base1" value="245.70" step="0.01">
+        </div>
+        <div class="editor-field">
+          <label for="input-base2">利润</label>
+          <input type="number" id="input-base2" value="240" step="0.01">
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧复刻卡片主体 -->
+    <div class="receipt-card">
+      <div class="top-subtitle">Systemauftrag – Datenanweisung</div>
+
+      <div class="header-row">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="8" y1="13" x2="16" y2="13"></line>
+          <line x1="8" y1="17" x2="16" y2="17"></line>
+          <line x1="8" y1="9" x2="10" y2="9"></line>
+        </svg>
+        <h1>Automatisch zugewiesener Auftrag</h1>
+      </div>
+
+      <div class="user-row">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#1d63b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span class="user-label">Benutzername:</span>
+        <span class="user-name" id="display-username">Admin</span>
+      </div>
+
+      <div class="order-section">
+        <div class="order-title">Zweite profitable Bestellaufgabe</div>
+        <div class="order-option" id="display-option">Option 1 ausgewählt</div>
+
+        <div class="cost-row">
+          <span>Zu zahlende Bestellkosten:</span>
+          <span class="cost-value" id="display-cost">600,00 €</span>
+        </div>
+
+        <div class="invoice-box">
+          <div class="invoice-label">Beispielrechnung</div>
+          <div class="invoice-formula" id="display-formula">245,70 € + 600,00 € + 240,00 €</div>
+          <div class="invoice-total" id="display-total">Gesamtbetrag: 1.085,70 €</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="payment-title">Zahlungsmethoden</div>
+
+        <div class="payment-grid">
+          <!-- 1. Banküberweisung（高清古典银行建筑图标） -->
+          <button class="payment-btn active" type="button" data-method="Banküberweisung" aria-pressed="true">
+            <span class="payment-icon-wrap">
+              <svg class="payment-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <!-- 三角屋顶 -->
+                <path d="M16 3.2L2.8 10.6V12.6H29.2V10.6L16 3.2Z" fill="#1E293B"/>
+                <!-- 檐口横梁 -->
+                <rect x="4.5" y="13.4" width="23" height="1.8" rx="0.9" fill="#334155"/>
+                <!-- 四根立柱 -->
+                <rect x="6.8" y="15.8" width="3" height="7.8" rx="0.8" fill="#334155"/>
+                <rect x="12.5" y="15.8" width="3" height="7.8" rx="0.8" fill="#334155"/>
+                <rect x="16.5" y="15.8" width="3" height="7.8" rx="0.8" fill="#334155"/>
+                <rect x="22.2" y="15.8" width="3" height="7.8" rx="0.8" fill="#334155"/>
+                <!-- 二层台阶 -->
+                <rect x="4.5" y="24.2" width="23" height="1.8" rx="0.9" fill="#475569"/>
+                <!-- 底层基座 -->
+                <rect x="3" y="26.6" width="26" height="2.4" rx="1.2" fill="#1E293B"/>
+              </svg>
+            </span>
+            <span>Banküberweisung</span>
+          </button>
+
+          <!-- 2. PayPal（标准双色叠层斜体 P 图标） -->
+          <button class="payment-btn" type="button" data-method="PayPal" aria-pressed="false">
+            <span class="payment-icon-wrap">
+              <svg class="payment-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <!-- 后层深蓝 P -->
+                <path d="M9.8 5.2H18.6C22.9 5.2 25.2 7.4 24.6 11.4C24.0 16.1 21.2 18.4 16.7 18.4H13.8C13.2 18.4 12.7 18.8 12.6 19.4L11.7 25.8H7.6C7.1 25.8 6.8 25.4 6.8 24.9L9.0 6.2C9.1 5.6 9.4 5.2 9.8 5.2Z" fill="#003087"/>
+                <!-- 前层浅蓝 P -->
+                <path d="M12.8 9.2H20.2C23.7 9.2 25.4 11.0 24.9 14.2C24.3 18.0 22.0 19.9 18.3 19.9H15.7C15.2 19.9 14.8 20.3 14.7 20.8L13.9 26.2H10.3C9.8 26.2 9.5 25.8 9.6 25.4L12.0 9.8C12.1 9.4 12.4 9.2 12.8 9.2Z" fill="#009CDE"/>
+                <!-- 叠层暗部细节 -->
+                <path d="M13.5 14.4H18.4C19.7 14.4 20.5 15.0 20.3 16.2C20.0 17.8 18.9 18.8 17.1 18.8H15.5C15.1 18.8 14.7 19.1 14.6 19.5L14.1 23.0H11.9L13.5 14.4Z" fill="#0079C1" fill-opacity="0.55"/>
+              </svg>
+            </span>
+            <span>PayPal</span>
+          </button>
+
+          <!-- 3. TWINT（官方深色圆角徽章 + 青蓝/橙红交织丝带 T） -->
+          <button class="payment-btn" type="button" data-method="TWINT" aria-pressed="false">
+            <span class="payment-icon-wrap">
+              <svg class="payment-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <!-- 深色圆角方形底 -->
+                <rect x="3" y="3" width="26" height="26" rx="7" fill="#12263A"/>
+                <!-- 青蓝交织丝带 -->
+                <path d="M8.8 11.4H18.6C21.4 11.4 23.4 13.1 23.4 15.6C23.4 17.9 21.6 19.4 19.2 19.4H15.6" stroke="#00A8E8" stroke-width="3.2" stroke-linecap="round"/>
+                <!-- 橙红交织丝带 -->
+                <path d="M23.2 11.4H14.2C11.4 11.4 9.8 13.2 9.8 15.8V20.6" stroke="#FF5A1F" stroke-width="3.2" stroke-linecap="round"/>
+                <!-- 右下圆点收尾 -->
+                <circle cx="22.4" cy="20.6" r="2.2" fill="#FF5A1F"/>
+              </svg>
+            </span>
+            <span>TWINT</span>
+          </button>
+
+          <!-- 4. Kryptowährung（标准高清比特币图标） -->
+          <button class="payment-btn" type="button" data-method="Kryptowährung" aria-pressed="false">
+            <span class="payment-icon-wrap">
+              <svg class="payment-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <!-- 比特币橙圆底 -->
+                <circle cx="16" cy="16" r="13" fill="#F7931A"/>
+                <!-- 白色高清 Bitcoin ₿ 符号 -->
+                <path d="M20.85 14.18C21.12 12.32 19.72 11.32 17.81 10.67L18.44 8.15L16.9 7.77L16.28 10.22C15.88 10.12 15.46 10.03 15.05 9.93L15.67 7.47L14.13 7.09L13.5 9.6C13.17 9.52 12.85 9.44 12.53 9.36L10.38 8.82L9.97 10.46C9.97 10.46 11.11 10.72 11.09 10.73C11.71 10.89 11.83 11.3 11.81 11.64L11.08 14.58L10.08 18.61C10.01 18.79 9.82 19.05 9.43 18.95C9.45 18.97 8.31 18.67 8.31 18.67L7.56 20.43L9.59 20.95C9.97 21.04 10.34 21.14 10.71 21.23L10.07 23.77L11.61 24.15L12.24 21.63C12.66 21.75 13.07 21.85 13.47 21.95L12.84 24.45L14.38 24.83L15.02 22.3C17.62 22.79 19.57 22.59 20.39 20.25C21.05 18.37 20.36 17.28 19.01 16.57C19.99 16.34 20.72 15.7 20.85 14.18ZM17.28 19.22C16.81 21.11 13.68 20.09 12.66 19.84L13.51 16.43C14.53 16.68 17.77 17.24 17.28 19.22ZM17.84 14.33C17.41 16.05 14.8 15.19 13.95 14.97L14.72 11.89C15.57 12.11 18.29 12.54 17.84 14.33Z" fill="#FFFFFF"/>
+                <!-- 顶部与底部双竖线刻度 -->
+                <rect x="15.35" y="5.4" width="1.55" height="2.2" rx="0.6" transform="rotate(15 15.35 5.4)" fill="#FFFFFF"/>
+                <rect x="13.65" y="6.0" width="1.55" height="2.2" rx="0.6" transform="rotate(15 13.65 6.0)" fill="#FFFFFF"/>
+                <rect x="17.1" y="24.4" width="1.55" height="2.2" rx="0.6" transform="rotate(15 17.1 24.4)" fill="#FFFFFF"/>
+                <rect x="15.4" y="25.0" width="1.55" height="2.2" rx="0.6" transform="rotate(15 15.4 25.0)" fill="#FFFFFF"/>
+              </svg>
+            </span>
+            <span>Kryptowährung</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 获取编辑栏输入元素
+    const inputUsername = document.getElementById('input-username');
+    const inputOptionSelect = document.getElementById('input-option-select');
+    const inputOptionCustom = document.getElementById('input-option-custom');
+    const inputCost = document.getElementById('input-cost');
+    const inputCurrency = document.getElementById('input-currency');
+    const inputBase1 = document.getElementById('input-base1');
+    const inputBase2 = document.getElementById('input-base2');
+
+    // 获取复刻区显示元素
+    const displayUsername = document.getElementById('display-username');
+    const displayOption = document.getElementById('display-option');
+    const displayCost = document.getElementById('display-cost');
+    const displayFormula = document.getElementById('display-formula');
+    const displayTotal = document.getElementById('display-total');
+
+    // 支付方式按钮选中切换
+    const paymentButtons = document.querySelectorAll('.payment-btn');
+    paymentButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        paymentButtons.forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+      });
+    });
+
+    // 金额格式化函数（支持 € 和 CHF 切换）
+    function formatMoney(num) {
+      const safeNum = Number.isFinite(num) ? num : 0;
+      const formattedNumber = new Intl.NumberFormat('de-DE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(safeNum);
+
+      const unit = inputCurrency.value === 'CHF' ? 'CHF' : '€';
+      return `${formattedNumber} ${unit}`;
+    }
+
+    // 更新界面函数
+    function updateView() {
+      // 1. 更新用户名
+      const usernameVal = inputUsername.value.trim() || 'Admin';
+      displayUsername.textContent = usernameVal;
+
+      // 2. 更新选项文本
+      if (inputOptionSelect.value === 'custom') {
+        inputOptionCustom.classList.add('visible');
+        const customText = inputOptionCustom.value.trim();
+        displayOption.textContent = customText || 'Benutzerdefinierter Text...';
+      } else {
+        inputOptionCustom.classList.remove('visible');
+        displayOption.textContent = inputOptionSelect.value;
+      }
+
+      // 3. 解析金额数值
+      const costVal = parseFloat(inputCost.value) || 0;
+      const base1Val = parseFloat(inputBase1.value) || 0;
+      const base2Val = parseFloat(inputBase2.value) || 0;
+
+      // 4. 计算总金额
+      const totalVal = base1Val + costVal + base2Val;
+
+      // 5. 渲染到复刻卡片
+      displayCost.textContent = formatMoney(costVal);
+      displayFormula.textContent = `${formatMoney(base1Val)} + ${formatMoney(costVal)} + ${formatMoney(base2Val)}`;
+      displayTotal.textContent = `Gesamtbetrag: ${formatMoney(totalVal)}`;
+    }
+
+    // 绑定实时输入与切换事件
+    [inputUsername, inputOptionCustom, inputCost, inputBase1, inputBase2].forEach(el => {
+      el.addEventListener('input', updateView);
+    });
+
+    inputOptionSelect.addEventListener('change', () => {
+      updateView();
+      if (inputOptionSelect.value === 'custom') {
+        inputOptionCustom.focus();
+      }
+    });
+
+    inputCurrency.addEventListener('change', updateView);
+
+    // 初始化渲染
+    updateView();
+  </script>
+</body>
+</html>
